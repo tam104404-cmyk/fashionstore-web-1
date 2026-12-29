@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FashionStore - Hệ thống bán quần áo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand">
+            <h1>FashionStore</h1>
+            <span class="subtitle">Demo Đồ án tích hợp hệ thống</span>
+        </div>
+
+        <nav class="nav-actions">
+            <label for="role-select">Vai trò:</label>
+            <select id="role-select" onchange="switchRole(this.value)">
+                <option value="khach_hang">Khách hàng</option>
+                <option value="ban_hang">NV Bán hàng</option>
+                <option value="kho">NV Kho</option>
+                <option value="dong_goi">NV Đóng gói</option>
+                <option value="admin">Chủ cửa hàng (Admin)</option>
+            </select>
+            <button id="cart-btn" class="btn-outline" onclick="openCart()">
+                Giỏ hàng (<span id="cart-count">0</span>)
+            </button>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- KHU VỰC KHÁCH HÀNG -->
+        <section id="view-khach_hang" class="role-view active">
+            <div class="toolbar">
+                <input type="text" id="search-input" placeholder="Tìm kiếm sản phẩm theo tên..." oninput="renderProducts()">
+                <select id="category-filter" onchange="renderProducts()">
+                    <option value="all">Tất cả danh mục</option>
+                    <option value="Áo">Áo</option>
+                    <option value="Quần">Quần</option>
+                    <option value="Váy">Váy</option>
+                </select>
+                <button class="btn-secondary" onclick="toggleMyOrders()">Theo dõi đơn của tôi</button>
+            </div>
+
+            <h2>Danh sách sản phẩm (<span id="product-total-count">0</span> mẫu)</h2>
+            <div id="product-list" class="product-grid"></div>
+
+            <!-- Danh sách đơn của khách -->
+            <div id="my-orders-section" class="panel hidden">
+                <h3>Đơn hàng của tôi</h3>
+                <div id="customer-orders-list"></div>
+            </div>
+        </section>
+
+        <!-- KHU VỰC NHÂN VIÊN BÁN HÀNG -->
+        <section id="view-ban_hang" class="role-view">
+            <h2>Quản lý đơn hàng & Thanh toán COD (NV Bán hàng)</h2>
+            <p class="hint">Tiếp nhận đơn chờ xác nhận → Giữ hàng → Xác nhận đã thu tiền COD để hoàn tất đơn.</p>
+            <div id="sales-orders-list" class="orders-table-wrap"></div>
+        </section>
+
+        <!-- KHU VỰC NHÂN VIÊN KHO -->
+        <section id="view-kho" class="role-view">
+            <h2>Quản lý tồn kho theo biến thể (NV Kho)</h2>
+            <p class="hint">Số lượng khả dụng = Tồn kho - Số lượng đang giữ. Không cho phép tồn âm hoặc xuất trùng đơn.</p>
+            <div id="inventory-table-wrap" class="orders-table-wrap"></div>
+
+            <h3>Đơn đã đóng gói chờ ghi xuất kho</h3>
+            <div id="warehouse-export-list" class="orders-table-wrap"></div>
+        </section>
+
+        <!-- KHU VỰC NHÂN VIÊN ĐÓNG GÓI -->
+        <section id="view-dong_goi" class="role-view">
+            <h2>Chuẩn bị, đóng gói & Bàn giao (NV Đóng gói)</h2>
+            <p class="hint">Chỉ được chuyển "Đang giao hàng" sau khi nhân viên kho đã ghi xuất kho.</p>
+            <div id="packing-orders-list" class="orders-table-wrap"></div>
+        </section>
+
+        <!-- KHU VỰC CHỦ CỬA HÀNG (ADMIN) -->
+        <section id="view-admin" class="role-view">
+            <h2>Bảng điều khiển quản trị & Doanh thu (Admin)</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Tổng số đơn hàng</span>
+                    <strong id="stat-total-orders">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Đơn hoàn tất & đã thu tiền</span>
+                    <strong id="stat-completed-orders">0</strong>
+                </div>
+                <div class="stat-card highlight">
+                    <span>Doanh thu thực tế (COD)</span>
+                    <strong id="stat-revenue">0 đ</strong>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Thêm sản phẩm mới</h3>
+                <form id="add-product-form" class="inline-form" onsubmit="addProduct(event)">
+                    <input type="text" id="new-name" placeholder="Tên sản phẩm" required>
+                    <select id="new-category">
+                        <option value="Áo">Áo</option>
+                        <option value="Quần">Quần</option>
+                        <option value="Váy">Váy</option>
+                    </select>
+                    <input type="number" id="new-price" placeholder="Giá bán (đ)" min="1000" required>
+                    <input type="text" id="new-size" placeholder="Size (vd: M)" required>
+                    <input type="text" id="new-color" placeholder="Màu sắc (vd: Đen)" required>
+                    <input type="number" id="new-stock" placeholder="Tồn đầu kỳ" min="0" required>
+                    <input type="text" id="new-image" placeholder="Link ảnh hoặc tên file ảnh (tùy chọn)">
+                    <button type="submit" class="btn-primary">Thêm sản phẩm</button>
+                </form>
+            </div>
+
+            <h3>Toàn bộ đơn hàng hệ thống</h3>
+            <div id="admin-orders-list" class="orders-table-wrap"></div>
+        </section>
+    </main>
+
+    <!-- MODAL GIỎ HÀNG & ĐẶT HÀNG COD -->
+    <div id="cart-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Giỏ hàng & Đặt hàng (COD)</h3>
+                <button class="close-btn" onclick="closeCart()">&times;</button>
+            </div>
+            <div id="cart-items"></div>
+            <div class="cart-total">Tổng tiền: <strong id="cart-total-price">0 đ</strong></div>
+
+            <form id="checkout-form" onsubmit="placeOrder(event)">
+                <h4>Thông tin nhận hàng (bắt buộc)</h4>
+                <input type="text" id="order-name" placeholder="Họ và tên người nhận" required>
+                <input type="tel" id="order-phone" placeholder="Số điện thoại" required>
+                <input type="text" id="order-address" placeholder="Địa chỉ nhận hàng chi tiết" required>
+                <p class="hint">Phương thức thanh toán: <strong>Thanh toán khi nhận hàng (COD)</strong></p>
+                <button type="submit" class="btn-primary full-width">Xác nhận đặt hàng</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="app.js"></script>
+</body>
+</html>
